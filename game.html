@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BrickQuest 3D - LEGO Adventure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Fredoka', sans-serif;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #1e293b;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* LEGO Brick Button Styling */
+        .lego-btn {
+            position: relative;
+            border: 3px solid rgba(0,0,0,0.25);
+            border-bottom-width: 6px;
+            border-radius: 12px;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3), inset 0 2px 2px rgba(255,255,255,0.4);
+        }
+        .lego-btn:active {
+            transform: translateY(3px);
+            border-bottom-width: 3px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        .lego-stud-badge {
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2), 0 4px 10px rgba(0,0,0,0.3);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 2.5s ease-in-out infinite;
+        }
+        ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  border: 1px solid #e7e7e7;
+  background-color: #f3f3f3;
+}
+
+ul li a {
+  display: block;
+  color: #666666;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+
+ul li a:hover:not(.active) {
+  background-color: #dddddd;
+}
+
+ul li a.active {
+  background-color: #04AA6D;
+}
+    </style>
+</head>
+<body>
+     <h2>🧱 LEGO WORLD</h2>
+      <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="informationAboutLego.html">Information</a></li>
+            <li><a href="video.html">video</a></li>
+            <li><a href="game.html">Game</a></li>
+        </ul>
+
+
+<div id="game-container">
+    <!-- Three.js Canvas will be injected here -->
+
+    <!-- Top HUD -->
+    <div class="absolute top-0 left-0 right-0 p-3 sm:p-5 flex justify-between items-start pointer-events-none z-10">
+        <!-- Studs Counter & Health -->
+        <div class="flex flex-col gap-2 pointer-events-auto">
+            <div class="bg-yellow-400 border-4 border-yellow-600 rounded-2xl px-4 py-2 flex items-center gap-3 lego-stud-badge">
+                <div class="w-7 h-7 rounded-full bg-yellow-300 border-2 border-yellow-600 flex items-center justify-center shadow-inner">
+                    <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                </div>
+                <div>
+                    <div class="text-xs font-bold text-yellow-900 uppercase tracking-wider">Studs</div>
+                    <div id="score-display" class="text-2xl font-bold text-slate-900 leading-none">0 / 25</div>
+                </div>
+            </div>
+
+            <!-- Hearts -->
+            <div id="hearts-container" class="flex gap-1.5 bg-slate-900/70 backdrop-blur-sm px-3 py-1.5 rounded-xl border-2 border-slate-700 w-fit">
+                <span class="text-red-500 text-xl">❤️</span>
+                <span class="text-red-500 text-xl">❤️</span>
+                <span class="text-red-500 text-xl">❤️</span>
+                <span class="text-red-500 text-xl">❤️</span>
+            </div>
+        </div>
+
+        <!-- Center Title & Level -->
+        <div class="hidden md:flex flex-col items-center">
+            <div class="bg-red-600 text-white font-bold px-5 py-1.5 rounded-full border-4 border-red-800 shadow-lg text-lg tracking-wide">
+                BRICKQUEST 3D
+            </div>
+            <span class="text-white/90 text-xs font-semibold mt-1 drop-shadow">Drag mouse to rotate camera • WASD / Arrows to Move • Space to Jump</span>
+        </div>
+
+        <!-- Customizer & Reset Buttons -->
+        <div class="flex gap-2 pointer-events-auto">
+            <button id="btn-customize" class="lego-btn bg-blue-500 hover:bg-blue-400 text-white font-bold px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+                <span>🎨</span>
+                <span class="hidden sm:inline">Outfit</span>
+            </button>
+            <button id="btn-reset" class="lego-btn bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+                <span>🔄</span>
+                <span class="hidden sm:inline">Reset</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Outfit Customizer Modal -->
+    <div id="customizer-panel" class="hidden absolute top-20 right-4 bg-white/95 backdrop-blur-md border-4 border-slate-800 rounded-2xl p-4 shadow-2xl z-20 w-64">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-slate-800 text-lg">Minifigure Builder</h3>
+            <button id="close-customizer" class="text-slate-500 hover:text-slate-800 font-bold text-xl cursor-pointer">✕</button>
+        </div>
+        
+        <div class="mb-3">
+            <label class="text-xs font-bold text-slate-500 uppercase">Torso Color</label>
+            <div class="flex gap-2 mt-1" id="torso-colors">
+                <button data-color="#e11d48" class="w-8 h-8 rounded-lg bg-rose-600 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#2563eb" class="w-8 h-8 rounded-lg bg-blue-600 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#16a34a" class="w-8 h-8 rounded-lg bg-green-600 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#f59e0b" class="w-8 h-8 rounded-lg bg-amber-500 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#7c3aed" class="w-8 h-8 rounded-lg bg-violet-600 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="text-xs font-bold text-slate-500 uppercase">Legs Color</label>
+            <div class="flex gap-2 mt-1" id="legs-colors">
+                <button data-color="#1d4ed8" class="w-8 h-8 rounded-lg bg-blue-700 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#1e293b" class="w-8 h-8 rounded-lg bg-slate-800 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#dc2626" class="w-8 h-8 rounded-lg bg-red-600 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#15803d" class="w-8 h-8 rounded-lg bg-green-700 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+                <button data-color="#f8fafc" class="w-8 h-8 rounded-lg bg-slate-100 border-2 border-slate-900 cursor-pointer hover:scale-110 transition"></button>
+            </div>
+        </div>
+
+        <div>
+            <label class="text-xs font-bold text-slate-500 uppercase">Hat / Hair</label>
+            <div class="grid grid-cols-3 gap-2 mt-1">
+                <button data-hat="cap" class="hat-btn bg-slate-200 hover:bg-slate-300 font-bold text-xs py-2 rounded-lg border-2 border-slate-400 cursor-pointer">Red Cap</button>
+                <button data-hat="helmet" class="hat-btn bg-slate-200 hover:bg-slate-300 font-bold text-xs py-2 rounded-lg border-2 border-slate-400 cursor-pointer">Space</button>
+                <button data-hat="none" class="hat-btn bg-slate-200 hover:bg-slate-300 font-bold text-xs py-2 rounded-lg border-2 border-slate-400 cursor-pointer">Bald</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start / Victory / Game Over Modal Overlay -->
+    <div id="modal-overlay" class="absolute inset-0 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="bg-white border-8 border-yellow-400 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl animate-float">
+            <div id="modal-badge" class="inline-block bg-red-600 text-white font-bold px-4 py-1 rounded-full text-sm mb-3 border-2 border-red-800">
+                LEGO ADVENTURE
+            </div>
+            <h1 id="modal-title" class="text-3xl sm:text-4xl font-bold text-slate-900 mb-2">BrickQuest 3D</h1>
+            <p id="modal-desc" class="text-slate-600 font-medium mb-6">
+                Jump across giant LEGO bricks, avoid the Evil Red Bots, and collect all <span class="font-bold text-amber-600">25 Golden Studs</span>!
+            </p>
+            <div class="bg-slate-100 rounded-2xl p-3 mb-6 text-left text-sm text-slate-700 space-y-1 border-2 border-slate-200">
+                <div>🕹️ <b>Move:</b> W A S D or Arrow Keys (or Touch Pad)</div>
+                <div>🦘 <b>Jump:</b> Spacebar (or Jump Button)</div>
+                <div>🎥 <b>Camera:</b> Click & Drag to look around</div>
+                <div>💥 <b>Tip:</b> Jump ON TOP of enemy bots to smash them into bricks!</div>
+            </div>
+            <button id="modal-start-btn" class="lego-btn w-full bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xl py-3.5 rounded-2xl cursor-pointer">
+                PLAY NOW!
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Touch / On-Screen Controls (Always available for mobile/tablet or mouse users) -->
+    <div class="absolute bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none z-10 md:opacity-80 hover:opacity-100 transition-opacity">
+        <!-- D-Pad -->
+        <div class="grid grid-cols-3 gap-1.5 w-36 h-36 pointer-events-auto">
+            <div></div>
+            <button id="ctrl-up" class="lego-btn bg-slate-800/80 text-white font-bold text-xl flex items-center justify-center active:bg-yellow-500">▲</button>
+            <div></div>
+            <button id="ctrl-left" class="lego-btn bg-slate-800/80 text-white font-bold text-xl flex items-center justify-center active:bg-yellow-500">◀</button>
+            <div class="bg-slate-900/40 rounded-xl"></div>
+            <button id="ctrl-right" class="lego-btn bg-slate-800/80 text-white font-bold text-xl flex items-center justify-center active:bg-yellow-500">▶</button>
+            <div></div>
+            <button id="ctrl-down" class="lego-btn bg-slate-800/80 text-white font-bold text-xl flex items-center justify-center active:bg-yellow-500">▼</button>
+            <div></div>
+        </div>
+
+        <!-- Jump Button -->
+        <button id="ctrl-jump" class="lego-btn bg-red-600/90 hover:bg-red-500 text-white font-bold w-24 h-24 rounded-full flex flex-col items-center justify-center pointer-events-auto shadow-xl">
+            <span class="text-2xl">⬆️</span>
+            <span class="text-xs tracking-wider uppercase">Jump</span>
+        </button>
+    </div>
+</div>
+
+<script>
+/**
+ * BrickQuest 3D - Complete Three.js LEGO Platformer
+ * Features:
+ * - Articulated LEGO Minifigure with swinging arms, legs, face decal, and customizable outfit
+ * - Studded LEGO Brick World with platforms, towers, and bridges
+ * - Collectible spinning Golden & Blue LEGO Studs
+ * - Patrolling Evil Brick-Bots that shatter into LEGO pieces when stomped!
+ * - Particle explosion system (LEGO brick bursts)
+ * - Smooth orbit camera with mouse/touch drag
+ */
+
+// --- GAME STATE & CONFIG ---
+const CONFIG = {
+    gravity: -38,
+    jumpForce: 17.5,
+    moveSpeed: 11,
+    totalStuds: 25,
+    maxHearts: 4
+};
+
+let gameState = {
+    isPlaying: false,
+    score: 0,
+    hearts: CONFIG.maxHearts,
+    invulnerableTimer: 0,
+    cameraYaw: 0,
+    cameraPitch: 0.42
+};
+
+// Input tracking
+const keys = { w: false, a: false, s: false, d: false, space: false };
+
+// Three.js Core Variables
+let scene, camera, renderer, clock;
+let playerGroup, playerParts = {};
+let platforms = []; // { mesh, box: THREE.Box3 }
+let studs = [];     // { mesh, baseY, collected, value }
+let enemies = [];   // { group, startPos, range, speed, axis, dir, alive, box }
+let particles = []; // { mesh, vel, rotVel, life }
+
+// Player Physics
+const player = {
+    pos: new THREE.Vector3(0, 3, 0),
+    vel: new THREE.Vector3(0, 0, 0),
+    radius: 0.65,
+    height: 2.3,
+    onGround: false,
+    rotationY: 0,
+    walkCycle: 0
+};
+
+// --- INITIALIZATION ---
+window.onload = function() {
+    initThree();
+    createWorld();
+    createPlayer();
+    spawnStudsAndEnemies();
+    setupInputs();
+    animate();
+};
+
+function initThree() {
+    const container = document.getElementById('game-container');
+    clock = new THREE.Clock();
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x60a5fa); // Bright LEGO sky blue
+    scene.fog = new THREE.FogExp2(0x60a5fa, 0.011);
+
+    camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.insertBefore(renderer.domElement, container.firstChild);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+    dirLight.position.set(25, 45, 25);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 110;
+    const d = 38;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    window.addEventListener('resize', onWindowResize);
+}
+
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// --- LEGO BRICK BUILDER HELPER ---
+function createLegoBrick(widthUnits, heightUnits, depthUnits, colorHex, x, y, z, addStuds = true) {
+    const unit = 1.5; // 1 LEGO stud spacing = 1.5 world units
+    const w = widthUnits * unit;
+    const h = heightUnits * 1.1;
+    const d = depthUnits * unit;
+
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.25,
+        metalness: 0.05
+    });
+
+    // Main Brick Body
+    const bodyGeo = new THREE.BoxGeometry(w, h, d);
+    const bodyMesh = new THREE.Mesh(bodyGeo, mat);
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    group.add(bodyMesh);
+
+    // Add Iconic LEGO Studs on Top
+    if (addStuds && widthUnits <= 16 && depthUnits <= 16) {
+        const studGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.25, 14);
+        const startX = -w / 2 + unit / 2;
+        const startZ = -d / 2 + unit / 2;
+        for (let ix = 0; ix < widthUnits; ix++) {
+            for (let iz = 0; iz < depthUnits; iz++) {
+                const stud = new THREE.Mesh(studGeo, mat);
+                stud.position.set(startX + ix * unit, h / 2 + 0.12, startZ + iz * unit);
+                stud.castShadow = true;
+                stud.receiveShadow = true;
+                group.add(stud);
+            }
+        }
+    }
+
+    scene.add(group);
+
+    // Compute collision bounding box
+    const box = new THREE.Box3(
+        new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2),
+        new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2)
+    );
+    platforms.push({ mesh: group, box });
+    return group;
+}
+
+// --- BUILD THE LEGO WORLD ---
+function createWorld() {
+    // Clear previous if reset
+    platforms.forEach(p => scene.remove(p.mesh));
+    platforms = [];
+
+    // Main Green Baseplate
+    createLegoBrick(16, 1, 16, 0x16a34a, 0, -0.55, 0, true);
+
+    // Secondary Islands & Bridges
+    createLegoBrick(8, 1, 8, 0x22c55e, 22, 0.5, 0, true);      // East Island
+    createLegoBrick(4, 0.6, 2, 0xfacc15, 14, 0.1, 0, true);    // Yellow Bridge
+
+    createLegoBrick(8, 1, 8, 0x3b82f6, -22, 1.2, -4, true);   // West Blue Island
+    createLegoBrick(3, 0.6, 2, 0xf97316, -14, 0.4, -4, true); // Orange Step
+
+    createLegoBrick(10, 1, 8, 0xef4444, 0, 1.8, -22, true);   // North Red Fortress
+    createLegoBrick(2, 0.6, 3, 0xffffff, 0, 0.8, -14, true);  // White Bridge
+
+    // Climbing Towers & Stepped Bricks on Main Baseplate
+    createLegoBrick(4, 1, 4, 0xfacc15, -6, 0.6, 6, true);
+    createLegoBrick(3, 1, 3, 0xef4444, -6, 1.7, 6, true);
+    createLegoBrick(2, 1, 2, 0x2563eb, -6, 2.8, 6, true);
+
+    createLegoBrick(4, 1, 2, 0xf97316, 7, 0.8, -6, true);
+    createLegoBrick(2, 1, 2, 0xa855f7, 8, 2.2, -6, true);
+
+    // High Steps on East Island
+    createLegoBrick(3, 1, 3, 0xef4444, 24, 1.8, 2, true);
+    createLegoBrick(2, 1, 2, 0xfacc15, 24, 3.1, 2, true);
+
+    // High Steps on North Fortress
+    createLegoBrick(4, 1, 3, 0xfacc15, 0, 3.1, -24, true);
+    createLegoBrick(2, 1, 2, 0x3b82f6, 0, 4.4, -24, true);
+
+    // Decorative Floating LEGO Clouds
+    createCloud(-18, 18, -20);
+    createCloud(20, 20, -15);
+    createCloud(0, 22, 22);
+    createCloud(-25, 17, 15);
+}
+
+function createCloud(x, y, z) {
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const b1 = new THREE.Mesh(new THREE.BoxGeometry(5, 1.2, 3), cloudMat);
+    const b2 = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 2), cloudMat);
+    b2.position.set(0.5, 1.1, 0);
+    g.add(b1, b2);
+    scene.add(g);
+}
+
+// --- CREATE ARTICULATED LEGO MINIFIGURE ---
+function createPlayer() {
+    playerGroup = new THREE.Group();
+    playerGroup.position.copy(player.pos);
+
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25 }); // Classic LEGO Yellow
+    const torsoMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.25 });  // Red Shirt
+    const legsMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25 });   // Blue Pants
+    const hatMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25 });    // Red Cap
+
+    playerParts.materials = { torsoMat, legsMat, hatMat };
+
+    // Hip Piece
+    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.25, 0.45), legsMat);
+    hips.position.y = 0.85;
+    hips.castShadow = true;
+    playerGroup.add(hips);
+
+    // Left Leg Pivot
+    const leftLegPivot = new THREE.Group();
+    leftLegPivot.position.set(-0.23, 0.85, 0);
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.85, 0.44), legsMat);
+    leftLeg.position.y = -0.42;
+    leftLeg.castShadow = true;
+    leftLegPivot.add(leftLeg);
+    playerGroup.add(leftLegPivot);
+    playerParts.leftLeg = leftLegPivot;
+
+    // Right Leg Pivot
+    const rightLegPivot = new THREE.Group();
+    rightLegPivot.position.set(0.23, 0.85, 0);
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.85, 0.44), legsMat);
+    rightLeg.position.y = -0.42;
+    rightLeg.castShadow = true;
+    rightLegPivot.add(rightLeg);
+    playerGroup.add(rightLegPivot);
+    playerParts.rightLeg = rightLegPivot;
+
+    // Torso (Tapered LEGO style using Cylinder/Box combo)
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.9, 0.48), torsoMat);
+    torso.position.y = 1.4;
+    torso.castShadow = true;
+    playerGroup.add(torso);
+    playerParts.torso = torso;
+
+    // Left Arm Pivot
+    const leftArmPivot = new THREE.Group();
+    leftArmPivot.position.set(-0.58, 1.72, 0);
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.26), torsoMat);
+    leftArm.position.y = -0.28;
+    leftArm.castShadow = true;
+    // LEGO C-Grip Hand
+    const leftHand = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), yellowMat);
+    leftHand.position.set(0, -0.65, 0.05);
+    leftHand.rotation.x = Math.PI / 2;
+    leftArmPivot.add(leftArm, leftHand);
+    playerGroup.add(leftArmPivot);
+    playerParts.leftArm = leftArmPivot;
+
+    // Right Arm Pivot
+    const rightArmPivot = new THREE.Group();
+    rightArmPivot.position.set(0.58, 1.72, 0);
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.26), torsoMat);
+    rightArm.position.y = -0.28;
+    rightArm.castShadow = true;
+    const rightHand = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), yellowMat);
+    rightHand.position.set(0, -0.65, 0.05);
+    rightHand.rotation.x = Math.PI / 2;
+    rightArmPivot.add(rightArm, rightHand);
+    playerGroup.add(rightArmPivot);
+    playerParts.rightArm = rightArmPivot;
+
+    // Head with Classic LEGO Smiley Texture
+    const headTex = createLegoFaceTexture();
+    const headMat = [
+        yellowMat,
+        yellowMat,
+        yellowMat,
+        yellowMat,
+        new THREE.MeshStandardMaterial({ map: headTex, roughness: 0.25 }), // Front (+Z)
+        yellowMat
+    ];
+    // Use Cylinder with face texture wrapped cleanly on front
+    const headCylMat = new THREE.MeshStandardMaterial({ map: headTex, roughness: 0.25 });
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.56, 20), headCylMat);
+    head.position.y = 2.15;
+    head.rotation.y = -Math.PI / 2; // Align face to +Z
+    head.castShadow = true;
+    playerGroup.add(head);
+
+    // Top Head Stud
+    const headStud = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.15, 14), yellowMat);
+    headStud.position.y = 2.48;
+    playerGroup.add(headStud);
+
+    // Hat Group (Cap / Helmet / None)
+    const hatGroup = new THREE.Group();
+    hatGroup.position.y = 2.42;
+    playerGroup.add(hatGroup);
+    playerParts.hatGroup = hatGroup;
+    setPlayerHat('cap');
+
+    scene.add(playerGroup);
+}
+
+// Generate Classic LEGO Smiley Face Canvas Texture
+function createLegoFaceTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    // LEGO Yellow Background
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(0, 0, 256, 128);
+
+    // Center of front face is at x = 128
+    ctx.fillStyle = '#111827';
+    // Eyes with white shine
+    ctx.beginPath();
+    ctx.arc(112, 52, 7, 0, Math.PI * 2);
+    ctx.arc(144, 52, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(110, 50, 2.5, 0, Math.PI * 2);
+    ctx.arc(142, 50, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Classic LEGO Smile
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(128, 66, 18, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.stroke();
+
+    const texture = new THREE.CanvasTexture(canvas);
+    return texture;
+}
+
+function setPlayerHat(type) {
+    const hg = playerParts.hatGroup;
+    while (hg.children.length > 0) hg.remove(hg.children[0]);
+
+    if (type === 'cap') {
+        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.39, 0.22, 16), playerParts.materials.hatMat);
+        dome.position.y = 0.08;
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.42), playerParts.materials.hatMat);
+        brim.position.set(0, 0.0, 0.34);
+        hg.add(dome, brim);
+    } else if (type === 'helmet') {
+        const spaceMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 });
+        const visorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.1, metalness: 0.6 });
+        const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.62, 18), spaceMat);
+        shell.position.y = -0.25;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.3, 0.2), visorMat);
+        visor.position.set(0, -0.25, 0.38);
+        hg.add(shell, visor);
+    }
+}
+
+// --- SPAWN COLLECTIBLE STUDS & BRICK ENEMIES ---
+function spawnStudsAndEnemies() {
+    // Clear existing
+    studs.forEach(s => scene.remove(s.mesh));
+    studs = [];
+    enemies.forEach(e => scene.remove(e.group));
+    enemies = [];
+
+    const studLocations = [
+        // Main Baseplate Circle
+        [4, 0.7, 4], [-4, 0.7, -4], [6, 0.7, 6], [-8, 0.7, -7], [0, 0.7, 8],
+        // Climbing Tower
+        [-6, 1.8, 6], [-6, 2.9, 6], [-6, 4.0, 6],
+        // Orange/Purple Steps
+        [7, 2.0, -6], [8, 3.4, -6],
+        // East Bridge & Island
+        [14, 1.1, 0], [20, 1.8, -3], [20, 1.8, 3], [24, 1.8, -3],
+        [24, 3.0, 2], [24, 4.3, 2],
+        // West Bridge & Island
+        [-14, 1.4, -4], [-20, 2.5, -2], [-24, 2.5, -6], [-22, 2.5, -8],
+        // North Bridge & Fortress
+        [0, 1.8, -14], [-4, 3.1, -20], [4, 3.1, -20],
+        [0, 4.4, -24], [0, 5.7, -24]
+    ];
+
+    const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xca8a04,
+        emissiveIntensity: 0.35,
+        metalness: 0.6,
+        roughness: 0.2
+    });
+
+    const studGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.25, 16);
+
+    studLocations.forEach(([x, y, z]) => {
+        const mesh = new THREE.Mesh(studGeo, goldMat);
+        mesh.position.set(x, y, z);
+        mesh.rotation.x = Math.PI / 2;
+        mesh.castShadow = true;
+        scene.add(mesh);
+        studs.push({ mesh, baseY: y, collected: false });
+    });
+
+    // Spawn 4 Patrolling Evil Brick-Bots
+    createEnemy(4, 0.05, -2, 'x', 6);
+    createEnemy(-3, 0.05, 8, 'x', 5);
+    createEnemy(21, 1.1, -1, 'z', 4);
+    createEnemy(-22, 1.8, -4, 'x', 4);
+}
+
+function createEnemy(x, y, z, axis, range) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 });
+    const redEyeMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.8 });
+
+    // Chunky Evil Brick Body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 1.1), darkMat);
+    body.position.y = 0.5;
+    body.castShadow = true;
+    group.add(body);
+
+    // Top Studs
+    const studGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.2, 10);
+    [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]].forEach(([sx, sz]) => {
+        const s = new THREE.Mesh(studGeo, redEyeMat);
+        s.position.set(sx, 1.08, sz);
+        group.add(s);
+    });
+
+    // Glowing Angry Visor
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.22, 0.15), redEyeMat);
+    eye.position.set(0, 0.65, 0.54);
+    group.add(eye);
+
+    scene.add(group);
+    enemies.push({
+        group,
+        startPos: new THREE.Vector3(x, y, z),
+        axis,
+        range,
+        speed: 3.5,
+        dir: 1,
+        alive: true
+    });
+}
+
+// --- LEGO PARTICLE BURST EFFECT ---
+function spawnBrickBurst(pos, colorHex, count = 12) {
+    const geo = new THREE.BoxGeometry(0.35, 0.25, 0.35);
+    const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3 });
+
+    for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(pos);
+        mesh.position.y += 0.5;
+        scene.add(mesh);
+
+        particles.push({
+            mesh,
+            vel: new THREE.Vector3(
+                (Math.random() - 0.5) * 11,
+                Math.random() * 10 + 4,
+                (Math.random() - 0.5) * 11
+            ),
+            rotVel: new THREE.Vector3(
+                Math.random() * 10,
+                Math.random() * 10,
+                Math.random() * 10
+            ),
+            life: 1.1
+        });
+    }
+}
+
+// --- INPUT HANDLING (KEYBOARD, MOUSE DRAG, TOUCH) ---
+function setupInputs() {
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.w = true;
+        if (k === 's' || e.key === 'ArrowDown') keys.s = true;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.a = true;
+        if (k === 'd' || e.key === 'ArrowRight') keys.d = true;
+        if (e.code === 'Space') {
+            keys.space = true;
+            tryJump();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.w = false;
+        if (k === 's' || e.key === 'ArrowDown') keys.s = false;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.a = false;
+        if (k === 'd' || e.key === 'ArrowRight') keys.d = false;
+        if (e.code === 'Space') keys.space = false;
+    });
+
+    // Camera Mouse/Touch Orbit Drag
+    let isDragging = false;
+    let prevX = 0, prevY = 0;
+
+    const startDrag = (x, y) => { isDragging = true; prevX = x; prevY = y; };
+    const moveDrag = (x, y) => {
+        if (!isDragging) return;
+        const dx = x - prevX;
+        const dy = y - prevY;
+        gameState.cameraYaw -= dx * 0.007;
+        gameState.cameraPitch = Math.max(0.15, Math.min(1.15, gameState.cameraPitch + dy * 0.006));
+        prevX = x;
+        prevY = y;
+    };
+    const endDrag = () => { isDragging = false; };
+
+    renderer.domElement.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    renderer.domElement.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', e => {
+        if (e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', endDrag);
+
+    // On-Screen Touch D-Pad & Jump Bindings
+    const bindTouchBtn = (id, keyName) => {
+        const el = document.getElementById(id);
+        const press = (e) => { e.preventDefault(); keys[keyName] = true; };
+        const release = (e) => { e.preventDefault(); keys[keyName] = false; };
+        el.addEventListener('mousedown', press);
+        el.addEventListener('mouseup', release);
+        el.addEventListener('mouseleave', release);
+        el.addEventListener('touchstart', press);
+        el.addEventListener('touchend', release);
+    };
+
+    bindTouchBtn('ctrl-up', 'w');
+    bindTouchBtn('ctrl-down', 's');
+    bindTouchBtn('ctrl-left', 'a');
+    bindTouchBtn('ctrl-right', 'd');
+
+    const jumpBtn = document.getElementById('ctrl-jump');
+    const doJump = (e) => { e.preventDefault(); tryJump(); };
+    jumpBtn.addEventListener('mousedown', doJump);
+    jumpBtn.addEventListener('touchstart', doJump);
+
+    // UI Buttons
+    document.getElementById('modal-start-btn').addEventListener('click', startNewGame);
+    document.getElementById('btn-reset').addEventListener('click', startNewGame);
+
+    const custPanel = document.getElementById('customizer-panel');
+    document.getElementById('btn-customize').addEventListener('click', () => {
+        custPanel.classList.toggle('hidden');
+    });
+    document.getElementById('close-customizer').addEventListener('click', () => {
+        custPanel.classList.add('hidden');
+    });
+
+    // Outfit Color Pickers
+    document.querySelectorAll('#torso-colors button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            playerParts.materials.torsoMat.color.set(btn.dataset.color);
+        });
+    });
+    document.querySelectorAll('#legs-colors button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            playerParts.materials.legsMat.color.set(btn.dataset.color);
+        });
+    });
+    document.querySelectorAll('.hat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            setPlayerHat(btn.dataset.hat);
+        });
+    });
+}
+
+function tryJump() {
+    if (!gameState.isPlaying) return;
+    if (player.onGround) {
+        player.vel.y = CONFIG.jumpForce;
+        player.onGround = false;
+        spawnBrickBurst(player.pos, 0xffffff, 5);
+    }
+}
+
+function startNewGame() {
+    gameState.isPlaying = true;
+    gameState.score = 0;
+    gameState.hearts = CONFIG.maxHearts;
+    gameState.invulnerableTimer = 0;
+
+    player.pos.set(0, 3, 0);
+    player.vel.set(0, 0, 0);
+    playerGroup.visible = true;
+
+    spawnStudsAndEnemies();
+    updateHUD();
+    document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+function updateHUD() {
+    document.getElementById('score-display').textContent = `${gameState.score} / ${CONFIG.totalStuds}`;
+    const heartsEl = document.getElementById('hearts-container');
+    heartsEl.innerHTML = '';
+    for (let i = 0; i < CONFIG.maxHearts; i++) {
+        const span = document.createElement('span');
+        span.className = 'text-xl transition-transform';
+        span.textContent = i < gameState.hearts ? '❤️' : '🖤';
+        heartsEl.appendChild(span);
+    }
+}
+
+function showEndModal(won) {
+    gameState.isPlaying = false;
+    const overlay = document.getElementById('modal-overlay');
+    const badge = document.getElementById('modal-badge');
+    const title = document.getElementById('modal-title');
+    const desc = document.getElementById('modal-desc');
+    const btn = document.getElementById('modal-start-btn');
+
+    if (won) {
+        badge.textContent = "MASTER BUILDER!";
+        badge.className = "inline-block bg-amber-500 text-slate-900 font-bold px-4 py-1 rounded-full text-sm mb-3 border-2 border-amber-700";
+        title.textContent = "All 25 Studs Collected!";
+        desc.textContent = "Awesome job! Your LEGO hero conquered BrickQuest 3D!";
+        btn.textContent = "PLAY AGAIN";
+    } else {
+        badge.textContent = "BRICKED!";
+        badge.className = "inline-block bg-red-600 text-white font-bold px-4 py-1 rounded-full text-sm mb-3 border-2 border-red-800";
+        title.textContent = "Out of Hearts!";
+        desc.textContent = `You collected ${gameState.score} out of ${CONFIG.totalStuds} golden studs. Ready to rebuild and try again?`;
+        btn.textContent = "REBUILD & PLAY";
+    }
+    overlay.classList.remove('hidden');
+}
+
+// --- MAIN PHYSICS & ANIMATION LOOP ---
+function animate() {
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const time = clock.getElapsedTime();
+
+    if (gameState.isPlaying) {
+        updatePlayer(dt);
+        updateEnemies(dt, time);
+        updateStuds(time);
+    }
+
+    updateParticles(dt);
+    updateCamera();
+
+    renderer.render(scene, camera);
+}
+
+function updatePlayer(dt) {
+    // Invulnerability blink effect
+    if (gameState.invulnerableTimer > 0) {
+        gameState.invulnerableTimer -= dt;
+        playerGroup.visible = Math.floor(gameState.invulnerableTimer * 15) % 2 === 0;
+    } else {
+        playerGroup.visible = true;
+    }
+
+    // Movement Input relative to Camera Yaw
+    let moveForward = 0;
+    let moveRight = 0;
+    if (keys.w) moveForward += 1;
+    if (keys.s) moveForward -= 1;
+    if (keys.d) moveRight += 1;
+    if (keys.a) moveRight -= 1;
+
+    const forwardVec = new THREE.Vector3(-Math.sin(gameState.cameraYaw), 0, -Math.cos(gameState.cameraYaw));
+    const rightVec = new THREE.Vector3(Math.cos(gameState.cameraYaw), 0, -Math.sin(gameState.cameraYaw));
+
+    const moveDir = new THREE.Vector3()
+        .addScaledVector(forwardVec, moveForward)
+        .addScaledVector(rightVec, moveRight);
+
+    const isMoving = moveDir.lengthSq() > 0.01;
+    if (isMoving) {
+        moveDir.normalize();
+        player.vel.x = moveDir.x * CONFIG.moveSpeed;
+        player.vel.z = moveDir.z * CONFIG.moveSpeed;
+
+        // Smoothly rotate minifigure toward movement direction
+        const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+        let diff = targetAngle - player.rotationY;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        player.rotationY += diff * 12 * dt;
+    } else {
+        player.vel.x *= 0.8;
+        player.vel.z *= 0.8;
+    }
+
+    // Apply Gravity
+    player.vel.y += CONFIG.gravity * dt;
+
+    // Horizontal Move & Platform Side Collision
+    player.pos.x += player.vel.x * dt;
+    resolveHorizontalCollisions('x');
+
+    player.pos.z += player.vel.z * dt;
+    resolveHorizontalCollisions('z');
+
+    // Vertical Move & Ground Landing
+    player.pos.y += player.vel.y * dt;
+    player.onGround = false;
+
+    for (const p of platforms) {
+        const b = p.box;
+        // Check if within X and Z bounds of brick
+        if (player.pos.x + player.radius * 0.7 > b.min.x &&
+            player.pos.x - player.radius * 0.7 < b.max.x &&
+            player.pos.z + player.radius * 0.7 > b.min.z &&
+            player.pos.z - player.radius * 0.7 < b.max.z) {
+
+            // Landing on top of brick
+            if (player.vel.y <= 0 && player.pos.y >= b.max.y - 0.35 && player.pos.y <= b.max.y + 0.15) {
+                player.pos.y = b.max.y;
+                player.vel.y = 0;
+                player.onGround = true;
+            }
+            // Hitting head from below
+            else if (player.vel.y > 0 && player.pos.y + player.height >= b.min.y && player.pos.y < b.min.y) {
+                player.pos.y = b.min.y - player.height;
+                player.vel.y = 0;
+            }
+        }
+    }
+
+    // Fell off the LEGO table!
+    if (player.pos.y < -12) {
+        damagePlayer(true);
+    }
+
+    // Update Minifigure Transform & Limb Animations
+    playerGroup.position.copy(player.pos);
+    playerGroup.rotation.y = player.rotationY;
+
+    if (!player.onGround) {
+        // Classic LEGO Jump Pose!
+        playerParts.leftArm.rotation.x = -2.4;
+        playerParts.rightArm.rotation.x = -2.4;
+        playerParts.leftLeg.rotation.x = -0.4;
+        playerParts.rightLeg.rotation.x = 0.4;
+    } else if (isMoving) {
+        player.walkCycle += dt * 14;
+        const swing = Math.sin(player.walkCycle) * 0.75;
+        playerParts.leftLeg.rotation.x = swing;
+        playerParts.rightLeg.rotation.x = -swing;
+        playerParts.leftArm.rotation.x = -swing * 0.85;
+        playerParts.rightArm.rotation.x = swing * 0.85;
+    } else {
+        // Idle return to neutral
+        playerParts.leftLeg.rotation.x *= 0.8;
+        playerParts.rightLeg.rotation.x *= 0.8;
+        playerParts.leftArm.rotation.x *= 0.8;
+        playerParts.rightArm.rotation.x *= 0.8;
+    }
+}
+
+function resolveHorizontalCollisions(axis) {
+    for (const p of platforms) {
+        const b = p.box;
+        // Check vertical overlap (ignore floor we are standing on)
+        if (player.pos.y + player.height > b.min.y + 0.1 && player.pos.y < b.max.y - 0.25) {
+            if (player.pos.x + player.radius > b.min.x &&
+                player.pos.x - player.radius < b.max.x &&
+                player.pos.z + player.radius > b.min.z &&
+                player.pos.z - player.radius < b.max.z) {
+
+                if (axis === 'x') {
+                    if (player.vel.x > 0) player.pos.x = b.min.x - player.radius;
+                    else if (player.vel.x < 0) player.pos.x = b.max.x + player.radius;
+                } else {
+                    if (player.vel.z > 0) player.pos.z = b.min.z - player.radius;
+                    else if (player.vel.z < 0) player.pos.z = b.max.z + player.radius;
+                }
+            }
+        }
+    }
+}
+
+function updateStuds(time) {
+    for (const s of studs) {
+        if (s.collected) continue;
+
+        // Spin and bob gently
+        s.mesh.rotation.z = time * 3;
+        s.mesh.position.y = s.baseY + Math.sin(time * 4 + s.baseY) * 0.15;
+
+        // Check pickup distance
+        const playerCenter = new THREE.Vector3(player.pos.x, player.pos.y + 1.0, player.pos.z);
+        if (playerCenter.distanceTo(s.mesh.position) < 1.35) {
+            s.collected = true;
+            s.mesh.visible = false;
+            gameState.score++;
+            spawnBrickBurst(s.mesh.position, 0xfacc15, 8);
+            updateHUD();
+
+            if (gameState.score >= CONFIG.totalStuds) {
+                showEndModal(true);
+            }
+        }
+    }
+}
+
+function updateEnemies(dt, time) {
+    for (const e of enemies) {
+        if (!e.alive) continue;
+
+        // Patrol back and forth
+        e.group.position[e.axis] += e.speed * e.dir * dt;
+        const offset = e.group.position[e.axis] - e.startPos[e.axis];
+        if (Math.abs(offset) > e.range) {
+            e.dir *= -1;
+        }
+        // Face movement direction
+        e.group.rotation.y = e.axis === 'x' ? (e.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (e.dir > 0 ? 0 : Math.PI);
+
+        // Check collision with player
+        const dx = player.pos.x - e.group.position.x;
+        const dz = player.pos.z - e.group.position.z;
+        const horizDist = Math.sqrt(dx * dx + dz * dz);
+
+        if (horizDist < 1.15) {
+            const dy = player.pos.y - e.group.position.y;
+            // Stomp on top of enemy!
+            if (player.vel.y < 0 && dy > 0.55 && dy < 1.5) {
+                e.alive = false;
+                e.group.visible = false;
+                player.vel.y = 14; // Bounce off enemy!
+                spawnBrickBurst(e.group.position, 0xef4444, 18);
+                spawnBrickBurst(e.group.position, 0x1e293b, 12);
+            } else if (Math.abs(dy) < 1.1) {
+                damagePlayer(false);
+            }
+        }
+    }
+}
+
+function damagePlayer(fellOff) {
+    if (gameState.invulnerableTimer > 0 && !fellOff) return;
+
+    gameState.hearts--;
+    gameState.invulnerableTimer = 1.6;
+    spawnBrickBurst(player.pos, 0xef4444, 14);
+    updateHUD();
+
+    if (gameState.hearts <= 0) {
+        showEndModal(false);
+        return;
+    }
+
+    if (fellOff) {
+        player.pos.set(0, 4, 0);
+        player.vel.set(0, 0, 0);
+    } else {
+        player.vel.y = 10;
+    }
+}
+
+function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+            scene.remove(p.mesh);
+            particles.splice(i, 1);
+            continue;
+        }
+        p.vel.y += CONFIG.gravity * 0.7 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.rotation.x += p.rotVel.x * dt;
+        p.mesh.rotation.y += p.rotVel.y * dt;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life));
+    }
+}
+
+function updateCamera() {
+    const dist = 12.5;
+    const target = new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z);
+
+    const camX = target.x + dist * Math.sin(gameState.cameraYaw) * Math.cos(gameState.cameraPitch);
+    const camY = target.y + dist * Math.sin(gameState.cameraPitch);
+    const camZ = target.z + dist * Math.cos(gameState.cameraYaw) * Math.cos(gameState.cameraPitch);
+
+    camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.15);
+    camera.lookAt(target);
+}
+</script>
+</body>
+</html>

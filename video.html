@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The LEGO® Story — Video Guide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fff8e7;
+            background-image: radial-gradient(#e6d5b8 2px, transparent 2px);
+            background-size: 28px 28px;
+            color: #222;
+        }
+
+        h1, h2, h3, .btn {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        header {
+            background: linear-gradient(135deg, #e3000b, #b30008);
+            color: white;
+            text-align: center;
+            padding: 55px 20px;
+            border-bottom: 8px solid #ffcc00;
+        }
+
+        header h1 {
+            font-size: 46px;
+            text-shadow: 3px 3px 0px #7a0005;
+            margin-bottom: 12px;
+        }
+
+        header p {
+            font-size: 19px;
+            max-width: 650px;
+            margin: 0 auto 24px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #ffcc00;
+            color: #222;
+            text-decoration: none;
+            padding: 14px 28px;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            box-shadow: 0 6px 0 #c79f00;
+            transition: transform 0.15s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .video-box {
+            background: white;
+            border-radius: 22px;
+            padding: 25px;
+            border: 4px solid #0055bf;
+            box-shadow: 0 8px 0 #00387d;
+            margin-bottom: 36px;
+        }
+
+        .video-box h2 {
+            color: #0055bf;
+            margin-bottom: 14px;
+            font-size: 28px;
+        }
+
+        .embed-wrapper {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            border-radius: 14px;
+            background: #111;
+        }
+
+        .embed-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .timeline {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 22px;
+        }
+
+        .milestone {
+            background: white;
+            border-radius: 18px;
+            padding: 24px;
+            border-top: 8px solid #e3000b;
+            box-shadow: 0 7px 0 #cfcfcf;
+        }
+
+        .milestone:nth-child(2) {
+            border-top-color: #ffcc00;
+        }
+
+        .milestone:nth-child(3) {
+            border-top-color: #0055bf;
+        }
+
+        .milestone:nth-child(4) {
+            border-top-color: #237841;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #fff2b2;
+            color: #990007;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .milestone h3 {
+            font-size: 21px;
+            margin-bottom: 10px;
+        }
+
+        .milestone p {
+            line-height: 1.6;
+            color: #444;
+        }
+
+        footer {
+            background: #222;
+            color: white;
+            text-align: center;
+            padding: 24px;
+            margin-top: 50px;
+            border-top: 6px solid #ffcc00;
+            font-weight: 700;
+        }
+           ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  border: 1px solid #e7e7e7;
+  background-color: #f3f3f3;
+}
+
+ul li a {
+  display: block;
+  color: #666666;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+
+ul li a:hover:not(.active) {
+  background-color: #dddddd;
+}
+
+ul li a.active {
+  background-color: #04AA6D;
+}
+    </style>
+</head>
+<body>
+      <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="informationAboutLego.html">Information</a></li>
+            <li><a href="video.html">video</a></li>
+            <li><a href="game.html">Game</a></li>
+        </ul>
+
+    <header>
+        <h1>🧱 The LEGO® Story</h1>
+        <p>From a wooden toy workshop in Billund to a global building system built on creativity and quality.</p>
+        <a class="btn" href="https://www.youtube.com/watch?v=NdDU_BBJW9Y&t=399s" target="_blank" rel="noopener">
+            Watch from 06:39 (399s) ▶
+        </a>
+    </header>
+
+    <main class="container">
+        <section class="video-box">
+            <h2>Animated Story Player</h2>
+            <div class="embed-wrapper">
+                <iframe
+                    src="https://www.youtube.com/embed/NdDU_BBJW9Y?start=399"
+                    title="The LEGO Story"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen>
+                </iframe>
+            </div>
+        </section>
+
+        <section class="timeline">
+            <article class="milestone">
+                <span class="tag">00:00 — Beginnings</span>
+                <h3>Wooden Toys &amp; "Leg Godt"</h3>
+                <p>Ole Kirk Christiansen turns to wooden toys and names the company LEGO, meaning "play well" in Danish.</p>
+            </article>
+
+            <article class="milestone">
+                <span class="tag">06:39 — Quality Lesson</span>
+                <h3>Only the Best Is Good Enough</h3>
+                <p>Around 06:39, Godtfred learns why cutting corners on lacquering wooden ducks is no way to build a lasting brand.</p>
+            </article>
+
+            <article class="milestone">
+                <span class="tag">07:58 — The Brick System</span>
+                <h3>Plastic &amp; Clutch Power</h3>
+                <p>After workshop fires and a plastic molding machine, bricks with tubes inside unlock endless building ideas.</p>
+            </article>
+
+            <article class="milestone">
+                <span class="tag">13:23 — Legoland</span>
+                <h3>Airport &amp; Theme Park</h3>
+                <p>Billund Airport opens and Legoland welcomes 600,000 visitors in its very first year.</p>
+            </article>
+        </section>
+    </main>
+
+    <footer>
+        <p>Inspired by "The LEGO® Story" by LEGOClubTV</p>
+    </footer>
+
+</body>
+</html>
